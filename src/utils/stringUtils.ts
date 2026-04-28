@@ -227,9 +227,11 @@ export class EndTruncatingAccumulator {
  * @returns The truncated text with ellipsis if truncated
  */
 export function truncateToLines(text: string, maxLines: number): string {
-  const lines = text.split('\n')
-  if (lines.length <= maxLines) {
-    return text
+  if (maxLines <= 0) return '…'
+  let index = -1
+  for (let i = 0; i < maxLines; i++) {
+    index = text.indexOf('\n', index + 1)
+    if (index === -1) return text
   }
-  return lines.slice(0, maxLines).join('\n') + '…'
+  return text.slice(0, index) + '…'
 }
