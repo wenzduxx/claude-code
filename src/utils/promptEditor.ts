@@ -5,8 +5,8 @@ import {
 } from '../history.js'
 import instances from '../ink/instances.js'
 import type { PastedContent } from './config.js'
+import { spawnSync } from 'child_process'
 import { classifyGuiEditor, getExternalEditor } from './editor.js'
-import { execSync_DEPRECATED } from './execSyncWrapper.js'
 import { getFsImplementation } from './fsOperations.js'
 import { toIDEDisplayName } from './ide.js'
 import { writeFileSync_DEPRECATED } from './slowOperations.js'
@@ -66,29 +66,48 @@ export function editFileInEditor(filePath: string): EditorResult {
   try {
     // Use override command if available, otherwise use the editor as-is
     const editorCommand = EDITOR_OVERRIDES[editor] ?? editor
-    execSync_DEPRECATED(`${editorCommand} "${filePath}"`, {
-      stdio: 'inherit',
-    })
+
+    let result
+    if (process.platform === 'win32') {
+      // On Windows use shell: true so cmd.exe builtins like `start` resolve.
+      // shell: true joins args unquoted, so assemble the command string with
+      // explicit quoting ourselves.
+      // To properly protect the path against cmd.exe injection, we escape any double quotes.
+      const safeFilePath = filePath.replace(/"/g, '\\"')
+      result = spawnSync(`${editorCommand} "${safeFilePath}"`, {
+        stdio: 'inherit',
+        shell: true,
+      })
+    } else {
+      // Split the editor command into binary and arguments safely,
+      // assuming paths with spaces aren't typically defined in environment variables without quotes,
+      // but matching the logic in src/utils/editor.ts
+      const parts = editorCommand.split(' ')
+      const base = parts[0] ?? editorCommand
+      const editorArgs = parts.slice(1)
+
+      // POSIX: spawn directly (no shell) with argv array to prevent shell injection
+      const args = [...editorArgs, filePath]
+      result = spawnSync(base, args, {
+        stdio: 'inherit',
+      })
+    }
+
+    if (result.error) {
+      throw result.error
+    }
+    if (result.status !== null && result.status !== 0) {
+      const editorName = toIDEDisplayName(editor)
+      return {
+        content: null,
+        error: `${editorName} exited with code ${result.status}`,
+      }
+    }
 
     // Read the edited content
     const editedContent = fs.readFileSync(filePath, { encoding: 'utf-8' })
     return { content: editedContent }
   } catch (err) {
-    if (
-      typeof err === 'object' &&
-      err !== null &&
-      'status' in err &&
-      typeof (err as { status: unknown }).status === 'number'
-    ) {
-      const status = (err as { status: number }).status
-      if (status !== 0) {
-        const editorName = toIDEDisplayName(editor)
-        return {
-          content: null,
-          error: `${editorName} exited with code ${status}`,
-        }
-      }
-    }
     return { content: null }
   } finally {
     if (useAlternateScreen) {
