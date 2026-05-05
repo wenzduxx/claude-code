@@ -20,6 +20,7 @@ import { isEnvTruthy } from './envUtils.js'
 import { toError } from './errors.js'
 import { isEssentialTrafficOnly } from './privacyLevel.js'
 import { jsonParse } from './slowOperations.js'
+import { redactSensitiveInfo } from './redact.js'
 
 /**
  * Gets the display title for a log/session with fallback logic.
@@ -73,7 +74,10 @@ function addToInMemoryErrorLog(errorInfo: {
   if (inMemoryErrorLog.length >= MAX_IN_MEMORY_ERRORS) {
     inMemoryErrorLog.shift() // Remove oldest error
   }
-  inMemoryErrorLog.push(errorInfo)
+  inMemoryErrorLog.push({
+    ...errorInfo,
+    error: redactSensitiveInfo(errorInfo.error),
+  })
 }
 
 /**
