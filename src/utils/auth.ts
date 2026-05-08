@@ -1,6 +1,6 @@
 import chalk from 'chalk'
 import { exec } from 'child_process'
-import { execa } from 'execa'
+import { execa, execaSync } from 'execa'
 import { mkdir, stat } from 'fs/promises'
 import memoize from 'lodash-es/memoize.js'
 import { join } from 'path'
@@ -1065,11 +1065,16 @@ export const getApiKeyFromConfigOrMacOSKeychain = memoize(
       } else {
         const storageServiceName = getMacOsKeychainStorageServiceName()
         try {
-          const result = execSyncWithDefaults_DEPRECATED(
-            `security find-generic-password -a $USER -w -s "${storageServiceName}"`,
-          )
-          if (result) {
-            return { key: result, source: '/login managed key' }
+          const result = execaSync('security', [
+            'find-generic-password',
+            '-a',
+            process.env.USER || 'claude-code-user',
+            '-w',
+            '-s',
+            storageServiceName,
+          ], { reject: false })
+          if (result.stdout && result.exitCode === 0) {
+            return { key: result.stdout.trim(), source: '/login managed key' }
           }
         } catch (e) {
           logError(e)
