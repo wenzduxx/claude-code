@@ -1,7 +1,6 @@
 import { execaSync } from 'execa'
 import { logForDebugging } from '../debug.js'
 import { execFileNoThrow } from '../execFileNoThrow.js'
-import { execSyncWithDefaults_DEPRECATED } from '../execFileNoThrowPortable.js'
 import { jsonParse, jsonStringify } from '../slowOperations.js'
 import {
   CREDENTIALS_SERVICE_SUFFIX,
@@ -36,11 +35,17 @@ export const macOsKeychainStorage = {
         CREDENTIALS_SERVICE_SUFFIX,
       )
       const username = getUsername()
-      const result = execSyncWithDefaults_DEPRECATED(
-        `security find-generic-password -a "${username}" -w -s "${storageServiceName}"`,
-      )
-      if (result) {
-        const data = jsonParse(result)
+      const result = execaSync('security', [
+        'find-generic-password',
+        '-a',
+        username,
+        '-w',
+        '-s',
+        storageServiceName,
+      ], { reject: false })
+
+      if (result.stdout && result.exitCode === 0) {
+        const data = jsonParse(result.stdout.trim())
         keychainCacheState.cache = { data, cachedAt: Date.now() }
         return data
       }
@@ -165,9 +170,13 @@ export const macOsKeychainStorage = {
         CREDENTIALS_SERVICE_SUFFIX,
       )
       const username = getUsername()
-      execSyncWithDefaults_DEPRECATED(
-        `security delete-generic-password -a "${username}" -s "${storageServiceName}"`,
-      )
+      execaSync('security', [
+        'delete-generic-password',
+        '-a',
+        username,
+        '-s',
+        storageServiceName,
+      ], { reject: false })
       return true
     } catch (_e) {
       return false
