@@ -1,0 +1,4 @@
+## 2024-05-10 - [Command Injection via `exec` in Configuration Commands]
+**Vulnerability:** The configuration values `awsAuthRefresh` and `gcpAuthRefresh` were passed directly to `child_process.exec()`. If an attacker were able to manipulate the configuration file (e.g., `~/.claude.json`), they could execute arbitrary shell commands via shell metacharacters like `&&` or `;`.
+**Learning:** `child_process.exec()` evaluates commands through the shell (`/bin/sh` on POSIX systems), inherently making it susceptible to shell injection if the string isn't fully trusted or properly escaped.
+**Prevention:** Always use process spawning mechanisms that separate the executable from its arguments and do not invoke a shell unless explicitly intended and carefully secured. Prefer `execFile`, or safer wrappers like `execa` or `execaCommand` (which parses arguments but does not run them via a shell).
