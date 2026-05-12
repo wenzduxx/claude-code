@@ -148,7 +148,10 @@ export function validateURL(url: string): boolean {
     return false
   }
 
-  // We don't need to check protocol here, as we'll upgrade http to https when making the request
+  // Restrict to http and https protocols to prevent arbitrary file reading (e.g., file://)
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return false
+  }
 
   // As long as we aren't supporting aiming to cookies or internal domains,
   // we should block URLs with usernames/passwords too, even though these
@@ -160,6 +163,24 @@ export function validateURL(url: string): boolean {
   // Initial filter that this isn't a privileged, company-internal URL
   // by checking that the hostname is publicly resolvable
   const hostname = parsed.hostname
+
+  // Block localhost
+  if (hostname === 'localhost') {
+    return false
+  }
+
+  // Block IPv4 private, loopback, and link-local ranges
+  // 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 0.0.0.0/8
+  const privateIPv4Regex = /^(0|127|10)\.\d+\.\d+\.\d+$|^172\.(1[6-9]|2[0-9]|3[0-1])\.\d+\.\d+$|^192\.168\.\d+\.\d+$|^169\.254\.\d+\.\d+$/
+  if (privateIPv4Regex.test(hostname)) {
+    return false
+  }
+
+  // Block IPv6 localhost and some typical local variants
+  if (hostname.includes('[::1]') || hostname.includes('[0:0:0:0:0:0:0:1]') || hostname.includes('[::]')) {
+    return false
+  }
+
   const parts = hostname.split('.')
   if (parts.length < 2) {
     return false

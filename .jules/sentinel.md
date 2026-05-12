@@ -1,0 +1,4 @@
+## 2025-05-11 - SSRF and LFI in WebFetchTool
+**Vulnerability:** The WebFetchTool allowed arbitrary protocols (like \`file://\`) leading to Local File Inclusion (LFI) and allowed fetching from internal/private IP ranges (like \`169.254.169.254\`, \`localhost\`), causing a Server-Side Request Forgery (SSRF).
+**Learning:** URL validation must enforce safe protocol allowlisting (http/https) and reject internal/loopback IP blocks synchronously on parsed hostnames to stop malicious resolution of internal resources before standard fetching runs.
+**Prevention:** Always restrict accepted protocols to safe internet schemes (\`http\`/\`https\`) and add strict regular expression filtering for IPv4 private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, etc.) and IPv6 local variants when accepting user-provided URLs.
