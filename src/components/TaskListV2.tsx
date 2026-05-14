@@ -43,12 +43,20 @@ export function TaskListV2({
   const completionTimestampsRef = React.useRef(new Map<string, number>());
   const previousCompletedIdsRef = React.useRef<Set<string> | null>(null);
   if (previousCompletedIdsRef.current === null) {
-    previousCompletedIdsRef.current = new Set(tasks.filter(t => t.status === 'completed').map(t_0 => t_0.id));
+    // ⚡ Bolt: Single pass iteration (reduce) instead of O(2n) filter().map() multiple allocations
+    previousCompletedIdsRef.current = tasks.reduce((acc, t) => {
+      if (t.status === 'completed') acc.add(t.id);
+      return acc;
+    }, new Set<string>());
   }
   const maxDisplay = rows <= 10 ? 0 : Math.min(10, Math.max(3, rows - 14));
 
   // Update completion timestamps: reset when a task transitions to completed
-  const currentCompletedIds = new Set(tasks.filter(t_1 => t_1.status === 'completed').map(t_2 => t_2.id));
+  // ⚡ Bolt: Single pass iteration (reduce) instead of O(2n) filter().map() multiple allocations
+  const currentCompletedIds = tasks.reduce((acc, t) => {
+    if (t.status === 'completed') acc.add(t.id);
+    return acc;
+  }, new Set<string>());
   const now = Date.now();
   for (const id of currentCompletedIds) {
     if (!previousCompletedIdsRef.current.has(id)) {
@@ -130,7 +138,11 @@ export function TaskListV2({
   const pendingCount = count(tasks, t_4 => t_4.status === 'pending');
   const inProgressCount = tasks.length - completedCount - pendingCount;
   // Unresolved tasks (open or in_progress) block dependent tasks
-  const unresolvedTaskIds = new Set(tasks.filter(t_5 => t_5.status !== 'completed').map(t_6 => t_6.id));
+  // ⚡ Bolt: Single pass iteration (reduce) instead of O(2n) filter().map() multiple allocations
+  const unresolvedTaskIds = tasks.reduce((acc, t) => {
+    if (t.status !== 'completed') acc.add(t.id);
+    return acc;
+  }, new Set<string>());
 
   // Check if we need to truncate
   const needsTruncation = tasks.length > maxDisplay;
