@@ -1,0 +1,5 @@
+
+## 2024-05-18 - [Command Injection via execa shell: true and execSync string interpolation]
+**Vulnerability:** Found a command injection vulnerability in `src/utils/which.ts`. The `whichNodeAsync` and `whichNodeSync` functions accepted a `command` string that was passed directly into `execa` with `shell: true` and into `execSync` with string interpolation (`execSync_DEPRECATED(\`where.exe ${command}\`)`).
+**Learning:** Even utility functions that look up command paths (like `which`) can be used for command injection if they pass unsanitized input to a shell context. Using `shell: true` or string interpolation with child process commands bypasses the safe argument escaping provided by executing binaries directly with arrays of arguments.
+**Prevention:** Always use safe argument arrays for commands and never enable `shell: true` unless absolutely necessary (and if necessary, rigorously sanitize all variables). I updated the functions to execute the binaries (`where.exe`, `which`) using argument arrays `[command]` and removed `shell: true` from `execa`, and replaced `execSync_DEPRECATED` with `child_process.execFileSync`.
