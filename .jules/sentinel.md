@@ -1,0 +1,5 @@
+
+## 2024-05-24 - Avoid Command Injection in `which` logic using `shell: true`
+**Vulnerability:** The `which` and `whichSync` utility functions, as well as `findExecutable` in `windowsPaths.ts`, were found to be executing commands like `which ${command}` and `where.exe ${command}` using `execa` with `shell: true` and `execSync_DEPRECATED`. Since the user-provided `command` string wasn't properly escaped, an attacker could supply inputs containing shell meta-characters (like `;` or `&&`) to execute arbitrary commands (Command Injection).
+**Learning:** Functions designed to locate executables, when wrapping system commands like `which` or `where.exe`, can be prime targets for injection if they allow the search query to be interpreted by a shell.
+**Prevention:** Never use `shell: true` or pass strings to shell-executing functions (like `execSync`) with unvalidated inputs. Instead, use array-based argument passing with `execa('which', [command])` or `execFileSync('where.exe', [command])` to ensure the input is treated safely as an argument rather than evaluated by the shell.
