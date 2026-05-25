@@ -1,0 +1,4 @@
+## 2025-02-19 - Critical Command Injection in which.ts
+**Vulnerability:** Found a critical command injection vulnerability in `src/utils/which.ts`. The `which` function executed `execa` with `shell: true` and concatenated unsanitized input (`command`), and `whichSync` did the same using `execSync_DEPRECATED`. Both allowed arbitrary command execution by passing inputs like `ls; touch pwned`.
+**Learning:** `shell: true` with unsanitized arguments or standard `execSync` is a highly dangerous pattern. It allows an attacker or unintended path resolution to inject arbitrary shell commands.
+**Prevention:** Avoid `shell: true` with `execa` when taking user input. Pass arguments as an array instead. Also, avoid `execSync`/`execSync_DEPRECATED` and use `execFileSync` to bypass shell evaluation completely.
