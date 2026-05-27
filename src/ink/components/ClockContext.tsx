@@ -22,7 +22,15 @@ export function createClock(tickIntervalMs: number): Clock {
     }
   }
   function updateInterval(): void {
-    const anyKeepAlive = [...subscribers.values()].some(Boolean);
+    // Optimization: avoid spreading Map iterators to prevent unnecessary memory allocations
+    let anyKeepAlive = false;
+    for (const keepAlive of subscribers.values()) {
+      if (keepAlive) {
+        anyKeepAlive = true;
+        break;
+      }
+    }
+
     if (anyKeepAlive) {
       if (interval) {
         clearInterval(interval);
