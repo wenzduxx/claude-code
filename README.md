@@ -85,6 +85,8 @@ Every tool Claude Code can invoke is implemented as a self-contained module. Eac
 | Tool | Description |
 |---|---|
 | `BashTool` | Shell command execution |
+| `PowerShellTool` | Execute Windows PowerShell commands |
+| `AskUserQuestionTool` | Ask the user a multiple-choice question |
 | `FileReadTool` | File reading (images, PDFs, notebooks) |
 | `FileWriteTool` | File creation / overwrite |
 | `FileEditTool` | Partial file modification (string replacement) |
