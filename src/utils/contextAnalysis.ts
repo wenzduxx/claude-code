@@ -215,10 +215,11 @@ export function tokenStatsToStatsigMetrics(
     metrics[`tool_result_${tool}_tokens`] = tokens
   })
 
-  const duplicateTotal = [...stats.duplicateFileReads.values()].reduce(
-    (sum, d) => sum + d.tokens,
-    0,
-  )
+  // perf: avoid memory allocation on map reduction
+  let duplicateTotal = 0
+  for (const d of stats.duplicateFileReads.values()) {
+    duplicateTotal += d.tokens
+  }
 
   metrics.duplicate_read_tokens = duplicateTotal
   metrics.duplicate_read_file_count = stats.duplicateFileReads.size
@@ -237,14 +238,15 @@ export function tokenStatsToStatsigMetrics(
       (duplicateTotal / stats.total) * 100,
     )
 
-    const toolRequestTotal = [...stats.toolRequests.values()].reduce(
-      (sum, v) => sum + v,
-      0,
-    )
-    const toolResultTotal = [...stats.toolResults.values()].reduce(
-      (sum, v) => sum + v,
-      0,
-    )
+    // perf: avoid memory allocation on map reduction
+    let toolRequestTotal = 0
+    for (const v of stats.toolRequests.values()) {
+      toolRequestTotal += v
+    }
+    let toolResultTotal = 0
+    for (const v of stats.toolResults.values()) {
+      toolResultTotal += v
+    }
 
     metrics.tool_request_percent = Math.round(
       (toolRequestTotal / stats.total) * 100,
